@@ -1,0 +1,14 @@
+# Environment variables
+.env
+.env.local
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+
+# Data
+data/*
+!data/.gitkeep
+chroma_db/
+faiss_index/
