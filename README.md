@@ -1,65 +1,64 @@
-# 🧠 RAG Analyzer
+# RAG Analyzer
 
-[![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=Streamlit&logoColor=white)](https://streamlit.io/)
-[![LangChain](https://img.shields.io/badge/LangChain-121212?style=for-the-badge&logo=chainlink&logoColor=white)](https://langchain.com/)
-[![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white)](https://openai.com/)
+A Streamlit app for asking questions about your own documents. It splits uploaded PDF,
+text and Markdown files into chunks, finds the four most relevant ones for each question
+with FAISS, and asks an OpenAI chat model to answer from them.
 
-A premium, agentic Retrieval-Augmented Generation (RAG) tool designed for deep document analysis. Upload PDFs, Text, or Markdown files and query them with intelligent context retrieval.
+## Features
 
-## ✨ Key Features
+- PDF, `.txt` and `.md` uploads (text is read as UTF-8)
+- Each answer lists the excerpts it was given, with file name and PDF page
+- Follow-up questions: the last ten exchanges are kept as context
+- Files that cannot be read are listed, not silently skipped
+- Chat model, embedding model and API base URL are configurable
 
-- 🚀 **Lightning Fast Indexing**: Process multiple documents effortlessly using FAISS vector store.
-- 🎨 **Premium UI**: Modern dark-themed interface with glassmorphism aesthetics.
-- 📂 **Multi-Format Support**: Support for PDF, Markdown, and Text files.
-- 🔍 **Source Tracking**: Every answer comes with clear references to the original document chunks.
-- 💬 **Conversational Memory**: Remembers context across the entire conversation.
-- 🛠️ **Configurable**: Easily switch between models (GPT-4o, GPT-3.5) via environment variables.
+## Limits
 
-## 🛠️ Tech Stack
+- Scanned PDFs do not work: there is no OCR, only existing text is extracted.
+- The index lives in memory for one browser session. Nothing is saved between sessions.
+- The listed excerpts are what the model received, not proof that the answer follows from
+  them. Check important answers against the document.
 
-- **Frontend**: Streamlit
-- **RAG Orchestration**: LangChain
-- **Vector Database**: FAISS
-- **Embeddings**: OpenAI (text-embedding-3-small)
-- **LLM**: OpenAI (gpt-4o-mini / gpt-3.5-turbo)
+## Setup
 
-## 🚀 Getting Started
+Requires Python 3.10+ and an OpenAI API key. Indexing and questions are paid API calls;
+a follow-up question makes one extra call to rewrite it.
 
-### 1. Clone the repository
 ```bash
-git clone <your-repo-url>
-cd RAG_Analyzer
-```
-
-### 2. Install Dependencies
-```bash
+git clone https://github.com/laithabusaleem/RAG-Analyzer-Pro.git
+cd RAG-Analyzer-Pro
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env      # optional: you can also enter the key in the app
+
+streamlit run src/app.py --server.address localhost
 ```
 
-### 3. Setup Environment
-Create a `.env` file from the example:
+## Security notes
+
+- Document text is sent to OpenAI, or to the server set in `OPENAI_API_BASE`.
+- Without `--server.address localhost`, Streamlit accepts connections from your network.
+  The app has no login, and if `OPENAI_API_KEY` is set on the server, **every visitor
+  spends your credit**. Put it behind authentication before sharing it.
+- Uploads are written to a temporary folder under generated names and deleted after
+  indexing.
+- Documents can contain prompt injections. Their text is sent as JSON data, separate from
+  the instructions, which reduces the risk but does not remove it. Images in answers are
+  disabled, because a browser would load them automatically and could leak data through
+  the URL. Links in answers still work, so look before you click.
+
+## Structure
+
+- `src/app.py`: Streamlit interface
+- `src/rag_engine.py`: reading files, retrieval and model calls
+- `tests/`: offline tests with stubbed embeddings and model
+
 ```bash
-cp .env.example .env
-```
-Add your `OPENAI_API_KEY` to the `.env` file.
-
-### 4. Run the App
-```bash
-streamlit run src/app.py
+pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-## 📂 Project Structure
+## License
 
-```text
-RAG_Analyzer/
-├── src/
-│   ├── app.py          # Streamlit UI & Application Logic
-│   └── rag_engine.py   # Core RAG processing engine
-├── data/               # Local document storage (optional)
-├── tests/              # Unit tests
-├── requirements.txt    # Project dependencies
-└── .env.example        # Template for environment variables
-```
-
-## 📜 License
-MIT License. See [LICENSE](LICENSE) for details.
+MIT. See [LICENSE](LICENSE).
